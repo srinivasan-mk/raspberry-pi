@@ -2,10 +2,10 @@ package contracts
 
 // CommandEnvelope represents a standard MQTT command sent from Client to Pi
 type CommandEnvelope struct {
-	MessageID      string                 `json:"messageId"`
-	CorrelationID  string                 `json:"correlationId,omitempty"`
+	MessageId      string                 `json:"messageId"`
+	CorrelationId  string                 `json:"correlationId,omitempty"`
 	Timestamp      int64                  `json:"timestamp"`
-	PluginID       string                 `json:"pluginId"`
+	PluginId       string                 `json:"pluginId"`
 	Action         string                 `json:"action"`
 	TimeoutSeconds int                    `json:"timeoutSeconds,omitempty"`
 	Payload        map[string]interface{} `json:"payload"`
@@ -13,9 +13,9 @@ type CommandEnvelope struct {
 
 // PluginResultEnvelope represents a completed command result sent from Pi to Client
 type PluginResultEnvelope struct {
-	MessageID     string                 `json:"messageId"`
-	CorrelationID string                 `json:"correlationId,omitempty"`
-	PluginID      string                 `json:"pluginId"`
+	MessageId     string                 `json:"messageId"`
+	CorrelationId string                 `json:"correlationId,omitempty"`
+	PluginId      string                 `json:"pluginId"`
 	Action        string                 `json:"action"`
 	Status        string                 `json:"status"` // SUCCESS, FAILED, TIMEOUT, CANCELLED
 	DurationMs    int64                  `json:"durationMs,omitempty"`
@@ -33,9 +33,9 @@ type PluginError struct {
 
 // InteractivePrompt represents an on-the-fly challenge (e.g. OTP)
 type InteractivePrompt struct {
-	SessionID      string `json:"sessionId"`
-	CorrelationID  string `json:"correlationId,omitempty"`
-	PluginID       string `json:"pluginId"`
+	SessionId      string `json:"sessionId"`
+	CorrelationId  string `json:"correlationId,omitempty"`
+	PluginId       string `json:"pluginId"`
 	PromptType     string `json:"promptType"` // OTP, CONFIRMATION, INPUT, CAPTCHA
 	Message        string `json:"message"`
 	TimeoutSeconds int    `json:"timeoutSeconds"`
@@ -44,10 +44,17 @@ type InteractivePrompt struct {
 
 // InteractiveResponse represents the client reply resolving a challenge
 type InteractiveResponse struct {
-	SessionID     string                 `json:"sessionId"`
-	CorrelationID string                 `json:"correlationId,omitempty"`
-	Response      map[string]interface{} `json:"response"`
-	Timestamp     int64                  `json:"timestamp"`
+	SessionId     string                  `json:"sessionId"`
+	CorrelationId string                  `json:"correlationId,omitempty"`
+	Response      InteractiveResponseBody `json:"response"`
+	Timestamp     int64                   `json:"timestamp"`
+}
+
+// InteractiveResponseBody contains the user's OTP code, confirmation, or extra data
+type InteractiveResponseBody struct {
+	Code      string                 `json:"code"`
+	Confirmed bool                   `json:"confirmed,omitempty"`
+	Extra     map[string]interface{} `json:"extra,omitempty"`
 }
 
 // MemoryStats models physical RAM status

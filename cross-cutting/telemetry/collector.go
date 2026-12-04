@@ -10,7 +10,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/raspberry-pi-ecosystem/pi-daemon/internal/models"
+	contracts "github.com/raspberry-pi-ecosystem/cross-cutting/contracts/go"
 )
 
 // HardwareCollector encapsulates hardware diagnostic logic for Raspberry Pi
@@ -34,12 +34,12 @@ func NewHardwareCollector(deviceID string) *HardwareCollector {
 }
 
 // Collect reads full system metrics including thermal, RAM, and throttling status
-func (c *HardwareCollector) Collect(activePlugins []string) *models.PiTelemetry {
+func (c *HardwareCollector) Collect(activePlugins []string) *contracts.PiTelemetry {
 	uptime := int64(time.Since(c.StartTime).Seconds())
 	temp := c.ReadCPUTemp()
 	mem := c.ReadMemory()
 
-	return &models.PiTelemetry{
+	return &contracts.PiTelemetry{
 		DeviceId:        c.DeviceID,
 		Hostname:        c.Hostname,
 		Status:          "ONLINE",
@@ -81,10 +81,10 @@ func (c *HardwareCollector) ReadThrottledState() string {
 }
 
 // ReadMemory parses /proc/meminfo to extract accurate available memory
-func (c *HardwareCollector) ReadMemory() models.MemoryStats {
+func (c *HardwareCollector) ReadMemory() contracts.MemoryStats {
 	file, err := os.Open("/proc/meminfo")
 	if err != nil {
-		return models.MemoryStats{
+		return contracts.MemoryStats{
 			TotalMb:      3896,
 			UsedMb:       480,
 			FreeMb:       3416,
@@ -113,7 +113,7 @@ func (c *HardwareCollector) ReadMemory() models.MemoryStats {
 		percent = (float64(used) / float64(memTotal)) * 100.0
 	}
 
-	return models.MemoryStats{
+	return contracts.MemoryStats{
 		TotalMb:      memTotal,
 		UsedMb:       used,
 		FreeMb:       memAvailable,

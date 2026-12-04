@@ -14,8 +14,7 @@ cross-cutting/
 │   ├── check-hardware-health.sh
 │   ├── optimize-sd-card.sh
 │   ├── apply-fstab-commit.sh
-│   ├── apply-kernel-writeback.sh
-│   └── apply-pihole-batching.sh
+│   └── apply-kernel-writeback.sh
 ├── telemetry/             # Hardware observation engine & specifications
 │   ├── collector.go       # Reusable Go hardware observer (temp, RAM, throttling)
 │   ├── telemetry_collector.py # Standalone Python telemetry runner
@@ -50,6 +49,7 @@ cross-cutting/
   - `commit=600`: Ext4 journal commits delayed to 10 minutes instead of default 5 seconds.
   - `vm.dirty_writeback_centisecs = 60000`: Delayed kernel buffer flushes.
   - `log2ram`: Writes `/var/log` entirely to a 256MB RAM disk.
+- **Pi-hole FTL Batching**: Moved to `pi-hole/scripts/apply-pihole-batching.sh` (Pi-hole-specific, not a hardware concern).
 - **Diagnostics (`check-hardware-health.sh`)**:
   - Checks SoC thermal zone (`/sys/class/thermal/thermal_zone0/temp`).
   - Queries `vcgencmd get_throttled` for power supply undervoltage or frequency throttling.
