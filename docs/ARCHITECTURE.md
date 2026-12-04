@@ -96,3 +96,10 @@ flowchart TD
 5. **User Input**: Mobile app displays popup modal; user submits 6-digit code.
 6. **Delivery**: App publishes `pi/interactive/{sessionId}/response`.
 7. **Resolution**: Daemon delivers code to paused Playwright process; authentication completes.
+
+---
+
+## 4. Architecture Decision Records (ADRs)
+
+All canonical architectural decisions, zero-cost cloud SaaS choices (EMQX Cloud Serverless, InfluxDB Cloud, Infisical Cloud), I/O batching invariants, and LLM-actionable rules are maintained in [docs/adr/README.md](adr/README.md).
+

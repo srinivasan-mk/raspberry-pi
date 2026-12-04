@@ -165,6 +165,8 @@ if [ "${ACTION}" = "all" ] || [ "${ACTION}" = "journal" ]; then
 [Journal]
 Storage=volatile
 RuntimeMaxUse=64M
+RateLimitIntervalSec=30s
+RateLimitBurst=1000
 EOF
     if systemctl is-active --quiet systemd-journald 2>/dev/null; then
         systemctl restart systemd-journald 2>/dev/null || true
@@ -202,7 +204,48 @@ if [ "${ACTION}" = "all" ] || [ "${ACTION}" = "prune" ]; then
     fi
 fi
 
-# 7. Final Health Diagnostics
+# 7. Batch Application Logs via Log2Ram & Disable Noisy Unused Timers
+if [ "${ACTION}" = "all" ]; then
+    echo ""
+    echo "[*] Step: Batching application logs into RAM & disabling noisy timers..."
+    # Disable timers that perform unnecessary periodic SD writes on a headless Pi
+    for timer_unit in phpsessionclean.timer man-db.timer; do
+        if systemctl list-unit-files "${timer_unit}" --no-legend 2>/dev/null | grep -q "${timer_unit}"; then
+            systemctl disable --now "${timer_unit}" 2>/dev/null || true
+            echo "[+] Disabled ${timer_unit}"
+        fi
+    done
+
+    # Install cross-cutting logrotate policy if available
+    LOGROTATE_SRC="$(cd "${SCRIPT_DIR}/../logging" 2>/dev/null && pwd)/logrotate-system.conf"
+    if [ -f "${LOGROTATE_SRC}" ] && [ -d "/etc/logrotate.d" ]; then
+        cp "${LOGROTATE_SRC}" /etc/logrotate.d/raspberry-pi-ecosystem
+        chmod 644 /etc/logrotate.d/raspberry-pi-ecosystem
+        echo "[+] Installed /etc/logrotate.d/raspberry-pi-ecosystem"
+    fi
+
+    # Route GitHub Actions runner _diag logs onto /var/log/actions-runner (log2ram tmpfs)
+    for runner_dir in /home/*/actions-runner; do
+        if [ -d "${runner_dir}" ] && [ ! -L "${runner_dir}/_diag" ]; then
+            RUNNER_OWNER=$(stat -c '%U:%G' "${runner_dir}")
+            RUNNER_SVC=$(systemctl list-units 'actions.runner.*' --no-legend --plain 2>/dev/null | awk '{print $1}' | head -n 1 || true)
+            [ -n "${RUNNER_SVC}" ] && systemctl stop "${RUNNER_SVC}" 2>/dev/null || true
+            mkdir -p /var/log/actions-runner
+            if [ -d "${runner_dir}/_diag" ]; then
+                cp -a "${runner_dir}/_diag/." /var/log/actions-runner/ 2>/dev/null || true
+                rm -rf "${runner_dir}/_diag"
+            fi
+            chown -R "${RUNNER_OWNER}" /var/log/actions-runner
+            chmod 755 /var/log/actions-runner
+            ln -s /var/log/actions-runner "${runner_dir}/_diag"
+            chown -h "${RUNNER_OWNER}" "${runner_dir}/_diag"
+            [ -n "${RUNNER_SVC}" ] && systemctl start "${RUNNER_SVC}" 2>/dev/null || true
+            echo "[+] Routed ${runner_dir}/_diag -> /var/log/actions-runner (log2ram RAM buffer)"
+        fi
+    done
+fi
+
+# 8. Final Health Diagnostics
 echo ""
 if [ -f "${SCRIPT_DIR}/check-hardware-health.sh" ]; then
     bash "${SCRIPT_DIR}/check-hardware-health.sh"

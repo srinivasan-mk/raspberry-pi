@@ -125,3 +125,21 @@ vcgencmd measure_volts
 $$\text{Daily Writes} = \frac{\text{Current Writes} - 42594}{\text{Days Elapsed since Nov 19}}$$
 
 Target is **< 10–50 writes per day** across the entire operating system.
+
+---
+
+## 5. Phase 2 Profiling & Applied Optimizations (2026-12-04)
+
+Re-profiled `192.168.31.32` after deploying `home-automation` (`pi-daemon`, `pi-mobile-web`, `pi-expo-go`) and the GitHub Actions self-hosted runner (`actions-runner`):
+
+* **Baseline Before Phase 2**:
+  * `mmcblk0` cumulative: `525,671` reads | `213,590` writes | `74,330,385` sectors written (`0` reads / `0` writes over 15s idle sample).
+  * `log2ram` (`256M` tmpfs on `/var/log`, `29M` used, `log2ram-daily.timer` at `23:55`), `tmpfs` on `/tmp` and `/var/tmp`, `journald` `Storage=volatile` (`58.4M` in RAM), Pi-hole `DBinterval = 86400`, `pihole-gravity-ramcache` (`vmtouch` active).
+  * **Gaps found**: Root ext4 mount lacked `lazytime`; `vm.swappiness` was `60` (`page-cluster=3`); `phpsessionclean.timer` (48x/day) and `man-db.timer` were active; GitHub Actions runner `_diag` wrote directly to SD card; `pi-expo-go.service` lacked explicit `TMPDIR=/tmp`; `pi-daemon` scheduler saved `schedules.json` twice per run; `/etc/logrotate.d/raspberry-pi-ecosystem` was missing.
+* **Applied in Phase 2**:
+  1. Remounted `/` ext4 with `defaults,noatime,lazytime,commit=600` (`apply-fstab-commit.sh`).
+  2. Set `vm.swappiness = 10` and `vm.page-cluster = 0` (`apply-kernel-writeback.sh`).
+  3. Added `RateLimitIntervalSec=30s` / `RateLimitBurst=1000` to `journald` `volatile-storage.conf`.
+  4. Disabled `phpsessionclean.timer` and `man-db.timer`.
+  5. Routed `/home/rpi4b-admin/actions-runner/_diag` → `/var/log/actions-runner` (`log2ram` RAM buffer, synced daily) and installed `/etc/logrotate.d/raspberry-pi-ecosystem`.
+  6. Set `TMPDIR=/tmp` in `pi-expo-go.service`, removed redundant pre-run `schedules.json` write in `pi-daemon`, and capped `/var/log/pihole/pihole.log` at `maxsize 25M`.

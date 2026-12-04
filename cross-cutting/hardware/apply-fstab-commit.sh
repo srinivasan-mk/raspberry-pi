@@ -42,22 +42,28 @@ if [ -f "${FSTAB}" ]; then
     FSTAB_BAK="${FSTAB}.bak.$(date +%Y%m%d_%H%M%S)"
     cp "${FSTAB}" "${FSTAB_BAK}"
 
-    # Replace existing commit= if present, or add commit=
+    # Replace existing commit= if present, or add noatime,lazytime,commit=
     if grep -E '\s+/\s+ext4\s+' "${FSTAB}" | grep -q 'commit='; then
         sed -i -E "s/commit=[0-9]+/commit=${COMMIT}/" "${FSTAB}"
     else
-        sed -i -E "s|(\s+/\s+ext4\s+defaults)(,[a-zA-Z0-9_=]+)*|\1,noatime,commit=${COMMIT}|" "${FSTAB}" || true
+        sed -i -E "s|(\s+/\s+ext4\s+defaults)(,[a-zA-Z0-9_=]+)*|\1,noatime,lazytime,commit=${COMMIT}|" "${FSTAB}" || true
         if ! grep -E '\s+/\s+ext4\s+' "${FSTAB}" | grep -q "commit=${COMMIT}"; then
-            sed -i -E "s|(\s+/\s+ext4\s+)(\S+)|\1\2,noatime,commit=${COMMIT}|" "${FSTAB}" || true
+            sed -i -E "s|(\s+/\s+ext4\s+)(\S+)|\1\2,noatime,lazytime,commit=${COMMIT}|" "${FSTAB}" || true
         fi
     fi
 
-    # Add /var/tmp tmpfs mount if not already present
-    if ! grep -q '\s+/var/tmp\s+tmpfs' "${FSTAB}"; then
+    # Ensure lazytime is enabled on root ext4 mount to batch inode timestamp writes in RAM
+    if ! grep -E '\s+/\s+ext4\s+' "${FSTAB}" | grep -q 'lazytime'; then
+        sed -i -E "s|(ext4\s+[^[:space:]]*noatime)|\1,lazytime|" "${FSTAB}" || true
+    fi
+
+    # Ensure single active /var/tmp tmpfs mount (remove commented duplicates)
+    sed -i -E '/^#tmpfs[[:space:]]+\/var\/tmp[[:space:]]+tmpfs/d' "${FSTAB}"
+    if ! grep -qE '^[[:space:]]*tmpfs[[:space:]]+/var/tmp[[:space:]]+tmpfs' "${FSTAB}"; then
         echo "tmpfs    /var/tmp    tmpfs    defaults,noatime,nosuid,size=256m    0    0" >> "${FSTAB}"
     fi
 
     mount -o remount / 2>/dev/null || true
     mount -a 2>/dev/null || true
-    echo "[+] Root ext4 remounted with commit=${COMMIT}s."
+    echo "[+] Root ext4 remounted with commit=${COMMIT}s and lazytime."
 fi

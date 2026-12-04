@@ -92,6 +92,7 @@ powershell -ExecutionPolicy Bypass -File scripts/verify-workspace.ps1
 
 ## 📚 Architectural Runbooks & Documentation
 
+* 📋 **[docs/adr/README.md](docs/adr/README.md)**: Canonical Architecture Decision Records (ADRs) & LLM invariants index.
 * 🏛️ **[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)**: Holistic system architecture and domain segregation matrix.
 * 🛡️ **[docs/CROSS_CUTTING_CONCERNS.md](docs/CROSS_CUTTING_CONCERNS.md)**: Comprehensive deep dive into all 6 cross-cutting concerns.
 * 💾 **[docs/SD_CARD_LONGEVITY.md](docs/SD_CARD_LONGEVITY.md)**: MicroSD card wear-leveling and zero-write tuning guide.

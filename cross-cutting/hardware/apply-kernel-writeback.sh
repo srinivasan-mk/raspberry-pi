@@ -62,6 +62,10 @@ vm.dirty_writeback_centisecs = ${WRITEBACK}
 
 # Retain directory and inode metadata in RAM to minimize repeated disk reads
 vm.vfs_cache_pressure = 50
+
+# Prefer keeping active pages/caches in RAM and avoid clustered paging with zram
+vm.swappiness = 10
+vm.page-cluster = 0
 EOF
 
 if command -v sysctl >/dev/null 2>&1; then
